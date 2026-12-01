@@ -6,25 +6,26 @@ Display favicons beside external links in Astro Markdown pages.
 
 ## Usage
 
-Install the package and the Markdown processor in your Astro project.
+Use Astro 7 with Node.js 24 or later. Install the package and the Markdown
+processor in your Astro project.
 
 ```sh
 pnpm add astro-link-favicons @astrojs/markdown-remark
 ```
 
-Register the astro integration and rehype plugin in `astro.config.ts`. Set `site` to
+Register the Astro integration and rehype plugin in `astro.config.ts`. Set `site` to
 your site's URL to skip absolute links to your own hostname.
 
 ```ts
 import {unified} from "@astrojs/markdown-remark"
-import favicons from "astro-link-favicons"
+import {integration, rehypePlugin} from "astro-link-favicons"
 import {defineConfig} from "astro/config"
 
 export default defineConfig({
   site: "https://example.com",
-  integrations: [favicons.integration()],
+  integrations: [integration()],
   markdown: {
-    processor: unified({rehypePlugins: [favicons.rehypePlugin]}),
+    processor: unified({rehypePlugins: [rehypePlugin]}),
   },
 })
 ```
@@ -52,6 +53,11 @@ Write links as usual in Markdown.
 Read the [Python beginner's guide](https://www.python.org/about/gettingstarted/).
 ```
 
+The integration scans `.md`, `.mdx`, `.html`, and `.astro` files in Astro's
+`srcDir` for HTTP(S) URLs when you start the dev server or build. It also scans
+changed source files in development. Links generated at render time do not
+trigger downloads.
+
 See the [example site](./example) for a working configuration and Markdown page.
 
 ## Override a favicon
@@ -60,7 +66,7 @@ Choose a favicon for a specific site. Give each subdomain its own entry.
 
 ```ts
 integrations: [
-  favicons.integration({
+  integration({
     overrides: {
       "github.com": "https://github.githubassets.com/favicons/favicon-dark.svg",
     },
@@ -70,16 +76,16 @@ integrations: [
 
 ## Look up a favicon
 
-Pass a link to `getFaviconUrl` in Astro frontmatter as a string or `URL`.
-Use the result as an image source. Local links and links without an available
-favicon return `null`.
+Call `getFavicon(hostname)` in Astro frontmatter to look up a cached favicon.
+Pass a bare hostname such as `www.python.org`. The function returns an image
+URL, or `null` if no icon is cached or the hostname matches `site`.
 
 ```astro
 ---
-import {getFaviconUrl} from "astro-link-favicons"
+import {getFavicon} from "astro-link-favicons"
 
 const href = "https://www.python.org/"
-const icon = await getFaviconUrl(href)
+const icon = getFavicon(new URL(href).hostname)
 ---
 
 <a href={href}>{icon && <img src={icon} width="16" height="16" alt="" />} Python</a>
@@ -87,18 +93,36 @@ const icon = await getFaviconUrl(href)
 
 ## Refresh or remove cached favicons
 
-To refresh one site's icon or retry a failed download, remove that site's cache
-folder, then restart the dev server or rebuild. The following commands assume
-Astro's default cache location and run from your project root.
+Favicons and `404` results are cached for 30 days in `_favicons.sqlite3` under
+Astro's `cacheDir`. Changing a hostname's override makes the next scan fetch
+its icon again.
+
+To refresh one hostname early, stop Astro and delete its row with the `sqlite3`
+CLI. Run this from your project root, adjusting the path if you changed
+`cacheDir`:
 
 ```sh
-rm -rf node_modules/.astro/astro-link-favicons/www.python.org
+sqlite3 node_modules/.astro/_favicons.sqlite3 \
+  "DELETE FROM favicons WHERE hostname = 'www.python.org';"
 ```
 
-To refresh all icons and discard unused ones, stop the dev server, clear the
-favicon cache, and run a clean build.
+To clear the whole cache instead, stop Astro and remove the database and its
+sidecar files:
 
 ```sh
-rm -rf node_modules/.astro/astro-link-favicons
-pnpm exec astro build
+rm -f node_modules/.astro/_favicons.sqlite3 \
+  node_modules/.astro/_favicons.sqlite3-wal \
+  node_modules/.astro/_favicons.sqlite3-shm
 ```
+
+Restart the dev server or rebuild to fetch icons again.
+
+## Upgrading to v2
+
+Import `integration`, `rehypePlugin`, and `getFavicon` by name from
+`astro-link-favicons`. The default export and the `astro-integration` and
+`rehype-plugin` subpaths are gone. For absolute HTTP(S) URLs, replace
+`await getFaviconUrl(url)` with `getFavicon(new URL(url).hostname)`.
+
+The old `node_modules/.astro/astro-link-favicons/` cache is no longer used and
+can be deleted.

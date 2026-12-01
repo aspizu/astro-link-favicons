@@ -1,11 +1,11 @@
 ---
-import {getFaviconUrl} from "astro-link-favicons"
+let title = "Look up a favicon in Astro frontmatter"
+let href = "https://www.python.org/about/gettingstarted/"
+let favicon = getFavicon(new URL(href).hostname)
+
+import {getFavicon} from "astro-link-favicons"
 
 import Layout from "../layouts/Layout.astro"
-
-const title = "Look up a favicon in Astro frontmatter"
-const href = "https://www.python.org/about/gettingstarted/"
-const favicon = await getFaviconUrl(href)
 ---
 
 <Layout frontmatter={{title}}>

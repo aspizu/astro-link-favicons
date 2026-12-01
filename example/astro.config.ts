@@ -1,11 +1,11 @@
-import {unified} from "@astrojs/markdown-remark"
-import * as favicons from "astro-link-favicons"
-import {defineConfig} from "astro/config"
-
 export default defineConfig({
   site: "https://example.com",
-  integrations: [favicons.integration()],
+  integrations: [integration()],
   markdown: {
-    processor: unified({rehypePlugins: [favicons.rehypePlugin]}),
+    processor: unified({rehypePlugins: [rehypePlugin]}),
   },
 })
+
+import {unified} from "@astrojs/markdown-remark"
+import {integration, rehypePlugin} from "astro-link-favicons"
+import {defineConfig} from "astro/config"

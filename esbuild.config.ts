@@ -1,7 +1,5 @@
-import {build} from "esbuild"
-
 await build({
-  entryPoints: ["src/index.ts", "src/astro-integration.ts", "src/rehype-plugin.ts"],
+  entryPoints: ["src/index.ts"],
   outdir: "dist",
   splitting: true,
   bundle: true,
@@ -13,3 +11,5 @@ await build({
   packages: "external",
   target: "esnext",
 })
+
+import {build} from "esbuild"
