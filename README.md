@@ -116,13 +116,3 @@ rm -f node_modules/.astro/_favicons.sqlite3 \
 ```
 
 Restart the dev server or rebuild to fetch icons again.
-
-## Upgrading to v2
-
-Import `integration`, `rehypePlugin`, and `getFavicon` by name from
-`astro-link-favicons`. The default export and the `astro-integration` and
-`rehype-plugin` subpaths are gone. For absolute HTTP(S) URLs, replace
-`await getFaviconUrl(url)` with `getFavicon(new URL(url).hostname)`.
-
-The old `node_modules/.astro/astro-link-favicons/` cache is no longer used and
-can be deleted.
